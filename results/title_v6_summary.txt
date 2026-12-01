@@ -1,0 +1,21 @@
+Frozen tasks by game: {'doloc': 302, 'sun_haven': 1052}
+Title spans inside protected syntax (uneditable): 0
+All comparisons below use only frozen rerun targets.
+openai/prepared_before_quality: hard_error_tasks, blank, English title (1, 0, 154) -> (3, 13, 0)
+openai/prepared_before_quality: warnings {'numeric_literal_difference_review': 13, 'speaker_prefix_might_be_missing': 1, 'spelling_outside_original_markup_review': 2, 'spelling_scope_unresolved_review': 2}
+openai/prepared_before_quality: failed events 13
+openai/prepared: hard_error_tasks, blank, English title (0, 0, 18) -> (1, 13, 0)
+openai/prepared: warnings {'numeric_literal_difference_review': 13, 'speaker_prefix_might_be_missing': 1, 'spelling_outside_original_markup_review': 2}
+openai/prepared: failed events 13
+gemini/prepared_before_quality: hard_error_tasks, blank, English title (4, 0, 110) -> (0, 2, 0)
+gemini/prepared_before_quality: warnings {'numeric_literal_difference_review': 16, 'spelling_outside_original_markup_review': 4}
+gemini/prepared_before_quality: failed events 2
+gemini/prepared: hard_error_tasks, blank, English title (0, 0, 28) -> (0, 2, 0)
+gemini/prepared: warnings {'numeric_literal_difference_review': 16, 'spelling_outside_original_markup_review': 4}
+gemini/prepared: failed events 2
+claude/prepared_before_quality: hard_error_tasks, blank, English title (15, 1, 60) -> (11, 15, 0)
+claude/prepared_before_quality: warnings {'numeric_literal_difference_review': 14, 'spelling_outside_original_markup_review': 5, 'spelling_scope_unresolved_review': 8, 'untranslated_markup_text_review': 1, 'untranslated_name_candidate_review': 10}
+claude/prepared_before_quality: failed events 15
+claude/prepared: hard_error_tasks, blank, English title (1, 1, 26) -> (0, 15, 0)
+claude/prepared: warnings {'numeric_literal_difference_review': 14, 'spelling_outside_original_markup_review': 5, 'untranslated_name_candidate_review': 8}
+claude/prepared: failed events 15

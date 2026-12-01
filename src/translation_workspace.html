@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>게임 번역 작업실</title>
+<style>
+:root{color-scheme:dark;--canvas:#101520;--panel:#182131;--line:#303d52;--text:#edf2fa;--muted:#abb9cf;--accent:#79edd1}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
+header{border-bottom:1px solid var(--line);background:#131b29}main,.header-inner{max-width:1240px;margin:auto;padding:1.5rem clamp(1rem,4vw,3rem)}
+.header-inner{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-size:1.12rem;font-weight:750;letter-spacing:-.02em}.badge,.pill{font-size:.875rem;color:var(--accent)}.badge{border:1px solid var(--line);border-radius:2rem;padding:.25rem .75rem}
+h1,h2,p{margin:0}h1{font-size:clamp(1.8rem,4vw,2.65rem);letter-spacing:-.06em}h2{font-size:1.2rem;margin-bottom:.8rem}.muted,small{color:var(--muted)}small{font-size:.875rem}
+nav,.toolbar,.actions{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}nav{margin:1.25rem 0}.toolbar{margin-bottom:1rem}.actions{margin-top:.85rem}
+.workbench{display:grid;grid-template-columns:minmax(14rem, .85fr) minmax(0,2fr);gap:1rem;align-items:start;margin-top:1rem}.work-list{display:grid;gap:.45rem}.work-list>button{text-align:left;padding:.65rem .85rem}.work-list>button strong,.work-list>button small{display:block}.work-list>button[aria-current=true] small{color:#18352f}.work-detail{min-width:0}.page-controls{display:flex;gap:.7rem;align-items:center;justify-content:space-between;margin:.65rem 0 1rem}
+button,input,select,textarea{font:inherit;color:inherit;background:#111a29;border:1px solid var(--line);border-radius:.55rem;padding:.48rem .75rem}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button[aria-current=true],button.primary{background:var(--accent);border-color:var(--accent);color:#102820;font-weight:700}button:disabled{opacity:.5;cursor:default}
+input[type=search]{flex:1;min-width:12rem}input[type=checkbox]{accent-color:var(--accent)}textarea{width:100%;min-height:5.5rem}.grow{flex:1}
+.type-count{display:inline-flex;align-items:center;white-space:nowrap;padding:.48rem .75rem;border:1px solid var(--line);border-radius:.55rem;color:var(--muted);font-variant-numeric:tabular-nums}.type-count[hidden]{display:none}
+.review-flags{display:flex;gap:.4rem;flex-wrap:wrap;margin:.55rem 0}.flag{display:inline-block;border-radius:.35rem;padding:.2rem .5rem;background:#2b394e;color:#e5edf8;font-size:.875rem}.flag.hard{background:#502b36;color:#ffccd3}.flag.soft{background:#473824;color:#ffe1a4}.finding{margin:.7rem 0;padding:.75rem;border:1px solid var(--line);border-radius:.55rem;background:#121b2b}.finding summary{cursor:pointer;font-weight:650}.compare section{background:#121b2b;border:1px solid var(--line);border-radius:.55rem;padding:.75rem}.review-metrics button{width:100%;text-align:left}
+dialog{width:min(32rem,calc(100% - 2rem));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:.9rem;padding:1.25rem}dialog::backdrop{background:#080d19bb}dialog label,dialog input{display:block;width:100%;margin-top:.7rem}dialog [role=alert]{color:#f9cf94}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.75rem;margin:1.2rem 0}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:.9rem;padding:1rem}.stat strong{display:block;font-size:1.65rem;line-height:1.3;letter-spacing:-.04em}.card+.card{margin-top:.7rem}.card p,.excerpt{white-space:pre-wrap;overflow-wrap:anywhere}.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:1rem}.compare p{margin-top:.3rem}.rowhead{display:flex;justify-content:space-between;gap:.7rem;flex-wrap:wrap}.linechart{display:grid;gap:.55rem;margin:.7rem 0 1.2rem}.barrow{display:grid;grid-template-columns:minmax(9rem,1fr) 3fr auto;align-items:center;gap:.65rem}progress{width:100%;height:.7rem;accent-color:var(--accent)}#notice{min-height:1.65rem;color:#f9cf94}.empty{padding:2rem;border:1px dashed var(--line);border-radius:.8rem;color:var(--muted)}
+@media(max-width:520px){input[type=search]{min-width:100%}.barrow{grid-template-columns:1fr 1fr auto}}
+@media(max-width:760px){.workbench{grid-template-columns:1fr}.work-list{max-height:18rem;overflow:auto}}
+</style>
+</head>
+<body>
+<header><div class="header-inner"><div class="brand">게임 번역 작업실</div><button id="settingsKey">API 키 설정</button></div></header>
+<main>
+<h1>번역 프로젝트</h1>
+<p class="muted">이름 표기를 정하고, 필요한 범위를 번역하고, 적용 결과를 검수하세요.</p>
+<section id="stats" class="stats" aria-label="프로젝트 집계"></section>
+<nav aria-label="작업 단계">
+  <button data-tab="dictionary" aria-current="true">분류·사전</button>
+  <button data-tab="tasks">전처리·번역</button>
+  <button data-tab="review">품질유지</button>
+</nav>
+<p id="notice" role="status"></p>
+<div class="toolbar">
+  <select id="game" aria-label="게임"><option value="">전체 게임</option><option value="doloc">Doloc Town</option><option value="sun_haven">Sun Haven</option></select>
+  <select id="kind" aria-label="이름 유형"><option value="">전체</option></select>
+  <output id="type-count" class="type-count" aria-label="선택 유형의 후보 수">—</output>
+  <select id="search-in" aria-label="검색 대상" hidden><option value="source">원문·출현 ID</option><option value="translation">번역문</option></select>
+  <input id="query" type="search" placeholder="이름 검색" aria-label="검색">
+  <select id="status" aria-label="검수 상태" hidden><option value="attention">검수 필요</option><option value="">전체 상태</option><option value="STRUCTURE_OR_APPROVAL_REVIEW">우선 검수</option><option value="CONTENT_REVIEW">문맥 검수</option><option value="TRANSLATION_REVIEW">번역 검수</option><option value="SYNTAX_REVIEW">전처리 구문 검수</option><option value="CHECKS_PASSED">검사 통과</option><option value="context_fixes">이름 교정 후보</option></select>
+  <select id="reason" aria-label="검수 사유" hidden><option value="">전체 사유</option></select>
+</div>
+<section id="panel" aria-live="polite"></section>
+</main>
+<dialog id="keyDialog" aria-labelledby="keyTitle">
+  <form id="keyForm">
+    <h2 id="keyTitle">번역 API 키 설정</h2>
+    <p class="muted">키는 이 로컬 서버가 실행되는 동안만 사용합니다.</p>
+    <label for="apiKey">OpenAI API 키</label>
+    <input id="apiKey" type="password" autocomplete="off" required>
+    <p id="keyError" role="alert"></p>
+    <div class="actions"><button type="submit" class="primary">설정하고 계속</button><button id="keyCancel" type="button">취소</button></div>
+  </form>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const label={CHECKS_PASSED:'기본 검사 통과',CONTENT_REVIEW:'문맥 검수',STRUCTURE_OR_APPROVAL_REVIEW:'우선 검수',TRANSLATION_REVIEW:'번역 검수',SYNTAX_REVIEW:'전처리 구문 검수',approved:'승인',discarded:'폐기',draft:'초안',pending:'미검토',running:'실행 중',complete:'완료',failed:'실패',interrupted:'중단',queued:'대기',ORDINARY:'일반 표현',UNCLASSIFIED:'미분류',UNKNOWN:'판정 보류',SPAN_ISSUE:'구간 검수'};
+const kinds={CHARACTER:'인물',LOCATION:'장소',ORGANIZATION:'조직',ITEM:'아이템',EVENT:'이벤트',QUEST:'퀘스트',WORK:'책·콘텐츠 제목',UI:'UI 문구',TERM:'용어',OTHER:'기타',UNKNOWN:'유형 미확정'};
+const reasons={approved_spelling_missing_in_scope:'승인 표기 누락',layout_separator_sequence_mismatch:'대사 경계 손상',protected_token_inventory_mismatch:'보호 토큰 누락·변형',protected_tokens_changed_within_segment:'대사 사이 토큰 이동',spelling_outside_original_markup_review:'강조 범위 변경',unverified_token_order_change_review:'순서 변경 확인 필요',numeric_literal_difference_review:'숫자 표기 변화',no_hangul_detected_review:'한글 없음'};
+Object.assign(reasons,{empty_markup_scope:'강조 태그 안이 비어 있음',markup_pair_or_nesting_changed:'태그 짝 또는 중첩 변경',identical_to_english_review:'영어 원문 그대로',speaker_prefix_might_be_missing:'화자 표시 누락 가능성',protected_token_changed_markup_scope_review:'태그 안의 보호 토큰 변경',spelling_scope_unresolved_review:'표기 적용 범위 확인 불가',unusually_short_translation_review:'번역이 원문에 비해 짧음'});
+reasons.untranslated_english_fragment_review='영어 구절이 번역에 남음';
+reasons.untranslated_markup_text_review='태그 안의 영어 문구가 그대로 남음';
+reasons.context_retranslation_target_unresolved='교정 대상 표기가 해결되지 않음';
+reasons.previous_name_spelling_lost='재번역에서 기존 고유명사 표기가 빠짐';
+const reviewOrder=['STRUCTURE_OR_APPROVAL_REVIEW','TRANSLATION_REVIEW','SYNTAX_REVIEW','CONTENT_REVIEW','CHECKS_PASSED'];
+const contextVerdict={CHARACTER_NAME:'인물 이름',OTHER_NAME:'기타 이름',TITLE_OR_ROLE:'호칭·직책',ORDINARY:'일반 표현',UNKNOWN:'판정 보류'};
+const reviewKey=item=>item.task_id||item.game+':'+item.row_uid;
+const gameName=g=>({doloc:'Doloc Town',sun_haven:'Sun Haven'}[g]||g);
+let tab='dictionary', affected=[], selected=new Set(), generation=0, snapshot, page=1, detailPage=1, focused=null;
+let savedOnly=false;
+let runHistoryOpen=false;
+const dictionarySelection=new Map();
+const selectedFixes=new Set();
+const fmt=n=>Number(n).toLocaleString('ko-KR');
+function node(tag,text,klass){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(klass)el.className=klass;return el}
+function button(text,fn,primary=false){const b=node('button',text,primary?'primary':'');b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){notice(e.message)}finally{b.disabled=false}};return b}
+function notice(text){$('notice').textContent=text}
+async function api(path,body){
+  const response=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const result=await response.json();if(!response.ok)throw Error(result.error||'요청 실패');return result;
+}
+function metric(value,text){const card=node('div',null,'stat');card.append(node('strong',fmt(value)),node('small',text));return card}
+async function stats(){
+  snapshot=await api('stats');
+  $('status').querySelector('[value=context_fixes]').hidden=!snapshot.name_fix_selection;
+  for(const game of snapshot.games){if(![...$('game').options].some(o=>o.value===game)){const o=node('option',gameName(game));o.value=game;$('game').append(o)}}
+  const orderedKinds=[...Object.keys(kinds).filter(kind=>snapshot.name_kinds.includes(kind)),
+    ...snapshot.name_kinds.filter(kind=>!Object.hasOwn(kinds,kind))];
+  for(const kind of orderedKinds){if(![...$('kind').options].some(o=>o.value===kind)){const o=node('option',kinds[kind]||kind);o.value=kind;$('kind').append(o)}}
+  $('stats').replaceChildren(metric(snapshot.tasks,'번역 작업'),metric(snapshot.names,'고유명사 후보'),metric(snapshot.applied,'현재 적용본'),metric(snapshot.receipts,'기존 실행의 저장 응답'));
+}
+function params(){return new URLSearchParams({game:$('game').value,q:$('query').value,status:$('status').value,reason:$('reason').value,kind:$('kind').value,saved:savedOnly?'1':'',search_in:$('search-in').value,page})}
+function card(){return node('article',null,'card')}
+function empty(text){return node('p',text,'empty')}
+function paging(current,total,size,go){
+  const n=Math.max(1,Math.ceil(total/size)), controls=node('div',null,'page-controls');
+  const prev=button('이전',()=>go(current-1)),next=button('다음',()=>go(current+1));
+  prev.disabled=current<=1;next.disabled=current>=n;
+  controls.append(prev,node('small',`${current} / ${n} · ${fmt(total)}건`),next);return controls;
+}
+function changePage(n){page=n;detailPage=1;focused=null;return render()}
+function workbench(panel){
+  const grid=node('div',null,'workbench'),list=node('aside',null,'work-list'),detail=node('div',null,'work-detail');
+  grid.append(list,detail);panel.append(grid);return {list,detail};
+}
+async function ensureApiKey(force=false){
+  await stats();
+  if(snapshot.paid_ready&&!force)return true;
+  const dialog=$('keyDialog'),form=$('keyForm'),input=$('apiKey'),error=$('keyError');
+  input.value='';error.textContent='';dialog.returnValue='';
+  const result=new Promise(resolve=>dialog.addEventListener('close',()=>{
+    input.value='';form.onsubmit=null;resolve(dialog.returnValue==='ready');
+  },{once:true}));
+  $('keyCancel').onclick=()=>dialog.close('cancel');
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const submit=form.querySelector('[type=submit]');submit.disabled=true;
+    try{await api('api-key',{key:input.value});dialog.close('ready')}
+    catch(e){error.textContent=e.message}
+    finally{submit.disabled=false}
+  };
+  dialog.showModal();input.focus();
+  return result;
+}
+async function start(body,count){
+  if(!count||!confirm(`${fmt(count)}개 번역 작업을 실행할까요? API 비용이 발생할 수 있습니다.`))return;
+  if(!await ensureApiKey())return;
+  const run=await api('run',body);
+  notice(`실행 #${run.run} 등록됨`);await render();return true;
+}
+function dictionaryView(data,panel){
+  const tools=card(),actions=node('div',null,'actions'),form=node('div',null,'actions');
+  form.hidden=true;form.style.display='none';
+  actions.append(button('사전 항목 추가',()=>{form.hidden=!form.hidden;form.style.display=form.hidden?'none':'flex'}),
+    button(savedOnly?'전체 사전 보기':'등록·검토한 항목만',()=>{savedOnly=!savedOnly;return changePage(1)}));
+  const game=node('select'),kind=node('select'),source=node('input'),ko=node('input');
+  for(const value of snapshot.games){const option=node('option',gameName(value));option.value=value;game.append(option)}
+  if($('game').value)game.value=$('game').value;
+  for(const [value,title] of Object.entries(kinds)){const option=node('option',title);option.value=value;kind.append(option)}
+  kind.value=$('kind').value||'TERM';source.placeholder='영문 원문 표기';ko.placeholder='한국어 표기 (선택)';
+  for(const [element,text] of [[game,'등록할 게임'],[kind,'등록할 유형'],[source,'영문 원문 표기'],[ko,'한국어 표기']])element.setAttribute('aria-label',text);
+  form.append(game,kind,source,ko,button('등록',async()=>{
+    const result=await api('dictionary-register',{game:game.value,kind:kind.value,surface:source.value,ko:ko.value});
+    $('game').value=result.game;await stats();$('kind').value=result.kind;$('query').value=result.name;
+    page=1;detailPage=1;focused=[result.game,result.name,result.kind].join('|');
+    notice(`등록했습니다 · 정확히 일치하는 번역 작업 ${fmt(result.matches)}개`);
+    await render();
+  },true));
+  tools.append(actions,form);panel.append(tools);
+  const discovery=node('details',null,'finding'),resultBox=node('div');
+  discovery.append(node('summary','같은 철자 문맥 검토'),resultBox);panel.append(discovery);
+  let discoveryCategory='conflicting_verdicts',discoveryPage=1;
+  const selectedGroups=new Map();
+  async function loadDiscovery(){
+    const report=await api('context-scan?'+new URLSearchParams({game:$('game').value,category:discoveryCategory}));
+    resultBox.replaceChildren();
+    const controls=node('div',null,'actions'),filter=node('select');
+    for(const [value,text] of [['conflicting_verdicts','이름·일반 표현 판정이 섞임'],['incomplete_coverage','이름 판정과 미분류 출현이 섞임']]){
+      const option=node('option',text);option.value=value;filter.append(option);
+    }
+    filter.value=discoveryCategory;filter.onchange=()=>{discoveryCategory=filter.value;discoveryPage=1;selectedGroups.clear();loadDiscovery().catch(e=>notice(e.message))};
+    const selectedCount=node('small');
+    const groupKey=row=>[row.game,row.name].join('|');
+    const remaining=report.items.filter(row=>row.state!=='complete'&&row.state!=='running'&&row.state!=='queued');
+    const execute=button('선택한 표기 재판정',async()=>{
+      const items=[...selectedGroups.values()];
+      const count=items.reduce((sum,row)=>sum+['name','approved_scope','ordinary','unclassified','unresolved']
+        .reduce((n,k)=>n+(row.counts[k]||0),0),0);
+      if(!items.length||!confirm(`${fmt(items.length)}개 표기의 약 ${fmt(count)}개 출현을 다시 판정할까요? API 비용이 발생할 수 있습니다.`))return;
+      if(!await ensureApiKey())return;
+      const r=await api('context-batch',{groups:items.map(({game,name})=>({game,name}))});
+      notice(`재판정 ${fmt(r.groups)}개 표기 · ${fmt(r.occurrences)}개 출현 · 완료 건너뜀 ${fmt(r.skipped)}개`);
+      selectedGroups.clear();await loadDiscovery();
+    },true);
+    function update(){selectedCount.textContent=`선택 ${fmt(selectedGroups.size)}개`;execute.disabled=!selectedGroups.size}
+    controls.append(filter,button('이 범위의 미완료 표기 모두 선택',()=>{
+      for(const row of remaining)selectedGroups.set(groupKey(row),row);
+      return loadDiscovery();
+    }),button('선택 해제',()=>{selectedGroups.clear();return loadDiscovery()}),execute,
+    button('상태 새로고침',loadDiscovery),selectedCount);resultBox.append(controls);
+    for(const row of report.items.slice((discoveryPage-1)*20,discoveryPage*20)){
+      const c=card(),head=node('label'),check=node('input');
+      check.type='checkbox';check.checked=selectedGroups.has(groupKey(row));check.disabled=!remaining.includes(row);
+      check.onchange=()=>{if(check.checked)selectedGroups.set(groupKey(row),row);else selectedGroups.delete(groupKey(row));update()};
+      head.append(check,document.createTextNode(` ${row.name} · ${gameName(row.game)} · ${label[row.state]||row.state}`));c.append(head);
+      c.append(node('p',`이름 ${fmt((row.counts.name||0)+(row.counts.approved_scope||0))} · 일반 표현 ${fmt(row.counts.ordinary||0)} · 미분류·보류 ${fmt((row.counts.unclassified||0)+(row.counts.unresolved||0))}`,'muted'));
+      for(const [bucket,example] of Object.entries(row.examples)){
+        c.append(node('small',`${{approved_scope:'승인 범위',name:'이름',ordinary:'일반 표현',unclassified:'미분류',unresolved:'보류'}[bucket]} · ${example.source_id}`),node('p',example.context));
+      }
+      resultBox.append(c);
+    }
+    if(!report.total)resultBox.append(empty('이 범위에서 검토할 표기가 없습니다.'));
+    resultBox.append(paging(discoveryPage,report.total,20,n=>{discoveryPage=n;return loadDiscovery()}));update();
+  }
+  discovery.ontoggle=()=>{if(discovery.open)loadDiscovery().catch(e=>notice(e.message))};
+  if(!data.items.length){panel.append(empty('검색과 일치하는 이름이 없습니다.'));return}
+  const {list,detail}=workbench(panel);
+  const key=item=>[item.game,item.name,item.kind].join('|');
+  const current=data.items.find(item=>key(item)===focused)||data.items[0];
+  for(const item of data.items){
+    const b=button('',()=>{focused=key(item);detailPage=1;return render()});
+    const reading=item.ko||item.applied_ko||item.suggested_ko;
+    b.setAttribute('aria-current',String(item===current));
+    b.append(node('strong',item.surface||item.name),node('small',reading||'한국어 표기 미등록'),
+      node('small',`${gameName(item.game)} · ${kinds[item.kind]||item.kind} · ${fmt(item.tasks)}개 작업 · ${label[item.decision]||'미검토'}`));
+    list.append(b);
+  }
+  list.append(paging(page,data.total,30,changePage));
+  const version=generation;
+  api('dictionary-detail?'+new URLSearchParams({game:current.game,name:current.name,kind:current.kind,page:detailPage})).then(evidence=>{
+    if(version!==generation)return;
+    const c=card(),input=node('input');input.value=current.ko||current.suggested_ko||'';input.placeholder='한국어 표기';input.setAttribute('aria-label','한국어 표기');
+    const head=node('div',null,'rowhead');
+    head.append(node('h2',current.surface||current.name),node('strong',current.ko||current.suggested_ko||'한국어 표기 미등록','pill'));
+    c.append(head,node('p',`${fmt(evidence.total)}개 작업 · ${fmt(evidence.occurrences)}개 원문 출현 · ${label[current.decision]||'미검토'}`,'muted'));
+    c.append(node('p',current.applied_ko?`번역에 적용 중 · ${current.applied_ko} · ${current.applied_kind==='PROVISIONAL_SPELLING'?'임시':'승인'} · ${current.applied_scope?fmt(current.applied_scope.length)+'개 작업':'해당 유형 전체'}`:'번역에 적용한 사전 표기 없음','muted'));
+    if(current.manual_surface)c.append(node('p','직접 등록한 항목입니다. 원문에 정확히 일치하는 작업을 확인하고 선택해 주세요.','muted'));
+    if(evidence.same_spelling_occurrences){
+      const contextBox=card(), related=node('div',null,'actions'), results=node('div');
+      const scope={game:current.game,name:current.name};
+      async function showResults(pageNumber=1){
+        const result=await api('context-results?'+new URLSearchParams({...scope,page:pageNumber}));
+        results.replaceChildren();
+        if(!result.run)return;
+        const count=Object.values(result.counts).reduce((a,b)=>a+b,0);
+        results.append(node('p',`${label[result.run.state]||result.run.state} · ${fmt(count)} / ${fmt(result.run.total)} 출현`,'muted'));
+        results.append(node('p',Object.entries(result.counts).map(([k,n])=>`${contextVerdict[k]||k} ${fmt(n)}`).join(' · ')));
+        if(result.run.message)results.append(node('p',result.run.message));
+        for(const item of result.items){
+          const row=node('div',null,'finding');
+          row.append(node('strong',`${contextVerdict[item.verdict]} · ${item.source_id}`),node('p',item.context),node('small',item.reason));
+          results.append(row);
+        }
+        if(count)results.append(paging(pageNumber,count,12,showResults));
+      }
+      related.append(button(`같은 표기 ${fmt(evidence.same_spelling_occurrences)}개 문맥 재판정`,async()=>{
+        if(!confirm('같은 철자가 들어간 출현 전체의 문맥을 다시 판정할까요? API 비용이 발생할 수 있습니다.'))return;
+        if(!await ensureApiKey())return;
+        await api('context-run',scope);await showResults();
+      },true),button('판정 결과 새로고침',()=>showResults()));
+      contextBox.append(node('h2','같은 표기의 문맥 비교'),related,
+        node('p','기존에 일반 표현이거나 미분류였던 출현도 비교합니다. 판정 결과는 검토용으로 저장합니다.','muted'),results);
+      c.append(contextBox);showResults().catch(e=>{if(version===generation)notice(e.message)});
+    }
+    if(evidence.linked_tasks.length){
+      const linked=node('div',null,'actions');
+      linked.append(node('span',`기존 승인 규칙으로 연결된 작업 ${fmt(evidence.linked_tasks.length)}개`,'pill'),
+        button('연결된 작업 재번역',()=>start({tasks:evidence.linked_tasks},evidence.linked_tasks.length)));
+      if(evidence.linked_mismatches.length)linked.append(button(
+        `표기가 다른 ${fmt(evidence.linked_mismatches.length)}개만 재번역`,
+        ()=>start({tasks:evidence.linked_mismatches},evidence.linked_mismatches.length),true));
+      c.append(linked);
+    }
+    const selection=dictionarySelection.get(key(current))||new Set();
+    dictionarySelection.set(key(current),selection);
+    async function save(decision,extra={}){
+      const result=await api('dictionary',{game:current.game,name:current.name,kind:current.kind,ko:input.value,decision,...extra});
+      if(['apply','apply_provisional','unapply'].includes(decision)){affected=result.tasks;notice(`${fmt(result.tasks.length)}개 작업 · ${fmt(result.occurrences)}개 출현의 번역 입력 변경`)}
+      else notice('사전 상태를 저장했습니다. 번역 적용 범위는 그대로입니다.');
+      await render();
+    }
+    const controls=node('div',null,'actions');
+    controls.append(input,button('초안 저장',()=>save('draft')),button('표기 승인',()=>save('approved'),true),
+      button('후보 폐기',()=>save('discarded')),button('검토 상태 초기화',()=>save('pending')));
+    c.append(controls,node('p','폐기는 후보를 검토해 제외한 결정입니다. 초기화는 표기와 검토 결정을 지웁니다. 기존 적용 표기를 바꾸려면 아래 적용 버튼을 사용하세요.','muted'));
+    const apply=node('div',null,'actions'),selectedCount=node('small',`선택 ${fmt(selection.size)}개`);
+    const selectedButton=button('선택한 작업에 적용',()=>save('apply',{tasks:[...selection]}),true);
+    const provisionalButton=button('선택 작업에 임시 적용',()=>save('apply_provisional',{tasks:[...selection]}));
+    const allButton=button('이 유형 전체에 적용',()=>{if(confirm(`${kinds[current.kind]||current.kind}으로 분류된 ${fmt(evidence.total)}개 작업에 적용할까요?`))return save('apply',{all:true})});
+    function updateSelection(){selectedCount.textContent=`선택 ${fmt(selection.size)}개`;selectedButton.disabled=current.decision!=='approved'||!selection.size;
+      provisionalButton.disabled=!['draft','approved'].includes(current.decision)||!selection.size}
+    updateSelection();allButton.disabled=current.decision!=='approved';
+    apply.append(selectedCount,selectedButton,provisionalButton);
+    if(!current.manual_surface)apply.append(allButton);
+    if(current.applied_ko)apply.append(button('적용 해제',()=>save('unapply')));
+    c.append(apply);detail.append(c);
+    for(const item of evidence.items){
+      const row=card(),toggle=node('input'),scope=node('label');
+      toggle.type='checkbox';toggle.checked=selection.has(item.task_id);
+      toggle.onchange=()=>{if(toggle.checked)selection.add(item.task_id);else selection.delete(item.task_id);updateSelection()};
+      scope.append(toggle,document.createTextNode(' 이 작업 선택 · '+item.dataset+' · '+item.source_ids.join(', ')));
+      row.append(scope,node('p',item.english));
+      for(const hint of item.hints)row.append(node('p',`${hint.surface} · ${hint.ko} (${hint.kind==='APPROVED_SPELLING'?'승인':'임시'})`,'muted'));
+      for(const entry of item.evidence)row.append(node('p',[entry.quote,entry.reason].filter(Boolean).join(' · '),'muted'));
+      detail.append(row);
+    }
+    detail.append(paging(detailPage,evidence.total,12,n=>{detailPage=n;return render()}));
+    if(evidence.other_contexts.length){
+      const compare=card();compare.append(node('h2','같은 철자의 다른 문맥'),node('p','비교용 원문입니다. 현재 선택한 유형의 적용 대상에는 포함되지 않습니다.','muted'));
+      for(const item of evidence.other_contexts){
+        const row=node('div',null,'card');row.append(node('small',`${item.source_id} · ${label[item.verdict]||item.verdict}`),node('p',item.english));compare.append(row);
+      }
+      detail.append(compare);
+    }
+    if(evidence.history.length){
+      const history=card();history.append(node('h2','사전 변경 이력'));
+      for(const row of evidence.history){
+        const next=JSON.parse(row.after_rule);
+        history.append(node('p',`${row.created} · ${label[next?.decision]||'미검토'} · ${next?.ko||'표기 없음'} · 입력 변경 ${fmt(row.affected_tasks)}개`));
+      }
+      detail.append(history);
+    }
+  }).catch(e=>{if(version===generation)notice(e.message)});
+  if(affected.length){
+    const c=card();c.append(node('h2','최근 사전 변경'),button(`영향받은 ${fmt(affected.length)}개 작업 번역`,()=>start({tasks:affected},affected.length),true));panel.prepend(c);
+  }
+}
+function tasksView(data,panel){
+  const controls=card();controls.append(node('h2','번역 범위'),node('p',`검색 범위 ${fmt(data.total)}개 · 선택 ${fmt(selected.size)}개`,'muted'));
+  const buttons=node('div',null,'actions');
+  buttons.append(button('선택 작업 번역',()=>start({tasks:[...selected]},selected.size),true),
+    button('검색 범위 번역',()=>start({game:$('game').value,query:$('query').value},data.total)),
+    button('선택 초기화',()=>{selected.clear();return render()}));
+  controls.append(buttons);panel.append(controls);
+  if(snapshot.runs.length){
+    const c=node('details',null,'finding');
+    c.open=runHistoryOpen;
+    c.ontoggle=()=>{runHistoryOpen=c.open};
+    c.append(node('summary',`실행 이력 · 최근 ${fmt(snapshot.runs.length)}건`));
+    for(const run of snapshot.runs){
+      const row=node('div',null,'rowhead');row.append(node('span',`#${run.id} · ${label[run.state]||run.state} ${run.message||''}`));
+      if(['failed','interrupted'].includes(run.state))row.append(button('재개',async()=>{
+        if(await ensureApiKey()){await api('run',{resume:run.id});await render()}
+      }));
+      if(run.state==='complete')row.append(button('이 실행 되돌리기',async()=>{
+        if(!confirm('이 실행이 적용한 번역을 이전 버전으로 되돌릴까요? 이후 변경은 유지됩니다.'))return;
+        const r=await api('rollback-run',{id:run.id});notice(`${fmt(r.rolled_back)}건 복원 · ${fmt(r.skipped)}건 건너뜀`);await render();
+      }));c.append(row);
+    }
+    panel.append(c);
+  }
+  for(const task of data.items){
+    const c=card(),line=node('label'),check=node('input');
+    check.type='checkbox';check.checked=selected.has(task.task_id);
+    check.onchange=()=>{if(check.checked)selected.add(task.task_id);else selected.delete(task.task_id);controls.querySelector('p').textContent=`검색 범위 ${fmt(data.total)}개 · 선택 ${fmt(selected.size)}개`};
+    line.append(check,document.createTextNode(' '+gameName(task.game)+' · '+task.source_uids.length+'개 출현'));
+    c.append(line,node('p',task.english));panel.append(c);
+  }
+  panel.append(paging(page,data.total,30,changePage));
+}
+function comparison(title,left,right){
+  const grid=node('div',null,'compare');
+  for(const [name,text] of [[title?'원문 '+title:'원문',left],[title?'번역 '+title:'번역 결과',right]]){
+    const col=node('section');col.append(node('small',name),node('p',text||'없음'));grid.append(col);
+  }
+  return grid;
+}
+function visibleTokens(value){
+  if(Array.isArray(value))return value.map(x=>x==='\n'?'줄바꿈':x==='\r\n'?'CRLF':x==='\r'?'CR':x).join(' · ')||'없음';
+  if(value&&typeof value==='object')return Object.entries(value).map(([token,count])=>`${token} × ${count}`).join(' · ')||'없음';
+  return value==null?'없음':String(value);
+}
+function showFinding(item,code,target){
+  const box=node('details',null,'finding');box.open=true;box.append(node('summary',reasons[code]||code));
+  const details=(item.position_findings||[]).filter(x=>x.check===code);
+  for(const finding of details){
+    if(finding.segment!=null)box.append(node('small',`대사 구간 ${finding.segment}`));
+    if('source_content' in finding)box.append(comparison('강조 범위',finding.source_content,finding.target_content));
+    if('source' in finding)box.append(comparison('보호 토큰',visibleTokens(finding.source),visibleTokens(finding.target)));
+    if('missing' in finding)box.append(node('p',`누락 ${visibleTokens(finding.missing)} · 추가 ${visibleTokens(finding.extra)}`));
+    if('expected_count' in finding)box.append(node('p',`${finding.expected_ko} · 필요 ${finding.expected_count}회 · 발견 ${finding.found_count}회`));
+  }
+  if(code==='numeric_literal_difference_review'){
+    const nums=text=>(text||'').match(/(?<![A-Za-z0-9])\d+(?:\.\d+)?(?![A-Za-z0-9])/g)||[];
+    box.append(comparison('숫자',visibleTokens(nums(item.english)),visibleTokens(nums(item.korean))),
+      node('p','숫자가 한글로 바뀐 경우도 포함됩니다. 의미가 달라졌는지 확인하세요.','muted'));
+  }
+  if(code==='untranslated_english_fragment_review'){
+    for(const fragment of item.untranslated_fragments||[])box.append(node('p',fragment));
+    box.append(node('p','고유명사나 의도적으로 원문을 유지한 표현인지 확인하세요.','muted'));
+  }
+  if(code==='previous_name_spelling_lost'){
+    for(const hint of item.preservation_findings||[])box.append(node('p',`${hint.surface} → ${hint.ko}`));
+  }
+  if(code==='empty_markup_scope'){
+    const emptyTags=(item.korean||'').match(/<([a-z][\w-]*)(?:=[^<>]+)?\s*>\s*<\/\1>|\[([a-z][\w-]*)\]\s*\[\/\2\]/gi)||[];
+    box.append(node('p',emptyTags.length?`비어 있는 태그 · ${emptyTags.join(' · ')}`:'원문에서 내용이 있던 태그의 번역 범위를 비교하세요.'));
+  }
+  target.append(box);
+}
+const translationReasons={
+  'Cannot split: unclosed source markup':'원문의 여는 태그를 닫는 태그가 없습니다.',
+  'Cannot split: invalid source markup nesting':'원문 태그의 짝이나 중첩 순서가 맞지 않습니다.',
+  'Protected markers or line structure changed':'응답에서 보호 마커나 줄 구조가 바뀌었습니다.',
+  'Response ID does not match the requested part':'응답의 조각 ID가 요청과 일치하지 않습니다.',
+  'Missing or duplicate response ID':'응답의 조각 ID가 빠졌거나 중복됐습니다.'
+};
+function showDiagnosis(item,target){
+  const details=item.diagnosis;
+  if(!details)return;
+  const box=node('section',null,'finding');
+  if(details.stage==='before_task'){
+    box.append(node('h2','전처리에서 번역 작업을 만들지 않음'),
+      node('p','아래 구간을 그대로 보존할지, 안쪽을 번역할지 확정하지 못해 원문을 보류했습니다.','muted'));
+    for(const token of details.syntax)box.append(node('p',token.token));
+  }else if(details.stage==='before_request'){
+    box.append(node('h2','번역 요청 전에 중단'),
+      node('p',translationReasons[details.reason]||details.reason),
+      node('p','원문 구문을 확인해야 안전하게 분할하고 요청할 수 있습니다.','muted'));
+  }else{
+    box.append(node('h2','번역 응답을 적용하지 않음'),
+      node('p','검증을 통과하지 못한 조각이 있어 문장 전체를 적용하지 않았습니다.','muted'));
+    for(const part of details.parts){
+      const section=node('div',null,'finding');
+      section.append(node('strong',translationReasons[part.reason]||part.reason));
+      if(part.source&&part.response)section.append(comparison('조각',part.source,part.response));
+      else if(part.source)section.append(node('p',part.source));
+      if(part.received_markers)section.append(comparison('마커',visibleTokens(part.expected_markers),visibleTokens(part.received_markers)));
+      if(part.returned_ids)section.append(node('p','요청 ID와 일치하는 응답을 찾지 못했습니다.','muted'));
+      box.append(section);
+    }
+  }
+  target.append(box);
+}
+function qualityView(data,history,panel){
+  const reasonSelect=$('reason'), previousReason=reasonSelect.value;
+  const options=[new Option('전체 사유','')];
+  for(const [reason,count] of Object.entries(data.reasons).sort((a,b)=>b[1]-a[1]))
+    options.push(new Option(`${reasons[reason]||reason} (${fmt(count)})`,reason));
+  if(previousReason&&!data.reasons[previousReason])options.push(new Option(reasons[previousReason]||previousReason,previousReason));
+  reasonSelect.replaceChildren(...options);reasonSelect.value=previousReason;
+  const figure=card();figure.append(node('h2','품질 검사 상태'));
+  const metrics=node('div',null,'stats review-metrics');
+  for(const status of reviewOrder){
+    const b=button('',()=>{$('status').value=status;$('reason').value='';selectedFixes.clear();return changePage(1)});
+    b.setAttribute('aria-current',String($('status').value===status));
+    b.append(node('strong',fmt(data.counts[status]||0)),node('small',label[status]));metrics.append(b);
+  }
+  figure.append(metrics);
+  const version=generation;
+  if(snapshot.name_fix_selection)api('context-fixes').then(fix=>{
+    if(version!==generation||!fix.tasks)return;
+    const action=node('div',null,'actions');
+    action.append(button(`이름 교정 후보 보기 · ${fmt(fix.tasks)}개`,()=>{
+      $('status').value='context_fixes';$('reason').value='';selectedFixes.clear();return changePage(1);
+    }),
+      node('small',Object.entries(fix.by_game).map(([game,n])=>`${gameName(game)} ${fmt(n)}개`).join(' · ')));
+    figure.append(action);
+  }).catch(e=>{if(version===generation)notice(e.message)});
+  if(data.has_preview&&snapshot.applied===0)figure.append(node('p','전체 검사 보고서를 읽고 있습니다. 현재 적용본을 변경하지 않았습니다.','muted'));
+  const importButton=button('기존 번역 결과 가져오기',async()=>{
+    if(!confirm('번역 결과를 가져오고 자동 검사에서 적용 가능한 작업을 반영할까요?'))return;
+    const r=await api('import',{});notice(`${fmt(r.imported)}개 결과를 읽었습니다.`);await render();
+  });
+  importButton.disabled=!snapshot.ready_to_import;figure.append(importButton);
+  const download=node('a',' 현재 적용본 내보내기','pill');download.href='/export.jsonl';download.download='translation_applied.jsonl';figure.append(download);
+  figure.append(node('p',`원문 유지 ${fmt(snapshot.source_routes.KEEP_SOURCE||0)}행 · 전처리 구문 검수 ${fmt(snapshot.source_routes.SYNTAX_REVIEW||0)}행`,'muted'));
+  if(!snapshot.ready_to_import)figure.append(node('p','기존 전체 번역의 최종 파일은 아직 없습니다.','muted'));
+  panel.append(figure);
+  const choosingFixes=$('status').value==='context_fixes';
+  const fixActions=node('div',null,'actions'),fixCount=node('small');
+  const chosenButton=button('선택한 작업 재번역',async()=>{
+    const ids=[...selectedFixes];
+    if(await start({context_fix:'reviewed_names',tasks:ids},ids.length)){
+      for(const id of ids)selectedFixes.delete(id);
+      await render();
+    }
+  },true);
+  function updateFixSelection(){
+    fixCount.textContent=`선택 ${fmt(selectedFixes.size)}개`;
+    chosenButton.hidden=selectedFixes.size===0;
+  }
+  if(choosingFixes){
+    fixActions.append(node('strong',`이름 교정 후보 ${fmt(data.total)}개`),fixCount,chosenButton,
+      button('선택 해제',()=>{selectedFixes.clear();return render()}));
+    panel.append(fixActions);
+    updateFixSelection();
+  }
+  const {list,detail}=workbench(panel);
+  const current=data.items.find(item=>reviewKey(item)===focused)||data.items[0];
+  for(const item of data.items){
+    const b=button('',()=>{focused=reviewKey(item);return render()});
+    b.setAttribute('aria-current',String(item===current));b.append(node('small',`${gameName(item.game)} · ${label[item.status]||item.status}`),node('strong',item.english.slice(0,90)));
+    const causes=[...item.hard_errors,...item.warnings];
+    if(causes.length)b.append(node('small',causes.map(code=>reasons[code]||code).join(' · ')));
+    if(item.name_fix){
+      const selection=node('label'),check=node('input');
+      check.type='checkbox';check.checked=selectedFixes.has(item.task_id);
+      check.onchange=()=>{if(check.checked)selectedFixes.add(item.task_id);else selectedFixes.delete(item.task_id);updateFixSelection()};
+      selection.append(check,document.createTextNode(' 선택'));list.append(selection);
+      b.append(node('small',item.name_fix.hints.map(hint=>`${hint.surface} → ${hint.ko}`).join(' · ')));
+    }
+    list.append(b);
+  }
+  list.append(paging(page,data.total,30,changePage));
+  if(current){
+    const item=current;
+    const c=card();
+    c.append(node('h2',`${gameName(item.game)} · ${label[item.status]||item.status}`));
+    c.append(node('p',item.source_ids.join(' · '),'muted'));
+    if(item.name_fix){
+      const proposal=node('div',null,'finding');
+      proposal.append(node('strong','제안 표기'),
+        node('p',item.name_fix.hints.map(hint=>`${hint.surface} → ${hint.ko}`).join(' · ')),
+        node('small',`현재 번역에서 확인한 표기 · ${item.name_fix.old_spellings.join(' · ')}`));
+      c.append(proposal);
+    }
+    const flags=node('div',null,'review-flags');
+    for(const issue of item.hard_errors)flags.append(node('span',reasons[issue]||issue,'flag hard'));
+    for(const issue of item.warnings)flags.append(node('span',reasons[issue]||issue,'flag soft'));
+    c.append(flags);
+    showDiagnosis(item,c);
+    c.append(comparison('',item.english,item.name_fix?item.name_fix.before_ko:item.korean));
+    if(item.name_fix&&item.korean&&item.korean!==item.name_fix.before_ko)c.append(node('h2','최근 번역 후보'),node('p',item.korean));
+    if(!item.name_fix&&item.applied_ko&&item.applied_ko!==item.korean)c.append(node('h2','현재 적용본'),node('p',item.applied_ko));
+    for(const issue of [...item.hard_errors,...item.warnings])showFinding(item,issue,c);
+    if(!item.task_id){
+      detail.append(c);return;
+    }
+    const editor=node('textarea');editor.value=item.korean||item.applied_ko||'';editor.setAttribute('aria-label','교정 번역');
+    const actions=node('div',null,'actions');
+    const check=node('p',null,'muted');
+    actions.append(button('저장 전 품질 검사',async()=>{
+      const result=await api('quality-check',{task_id:item.task_id,korean:editor.value});
+      check.textContent=[label[result.status],...result.hard_errors,...result.warnings].map(issue=>reasons[issue]||issue).join(' · ');
+    }));
+    actions.append(button('교정 저장',async()=>{const r=await api('edit',{task_id:item.task_id,korean:editor.value});notice(label[r.status]||r.status);await render()}),
+      button('이 작업 재번역',()=>start({tasks:[item.task_id],...(item.name_fix?{context_fix:'reviewed_names'}:{})},1)));
+    c.append(editor,actions,check);detail.append(c);
+  }
+  if(!current)detail.append(empty('표시할 번역 결과가 없습니다.'));
+  if(history.length){
+    const c=card();c.append(node('h2','적용 이력'));
+    for(const entry of history){
+      const row=node('div',null,'card');
+      row.append(node('small',`#${entry.id} · ${entry.created} · ${entry.action}`),node('p',entry.previous||'이전 적용본 없음'),node('p',entry.current||'현재 적용본 없음'),
+        button('이 변경 되돌리기',async()=>{if(!confirm('이 변경을 되돌릴까요?'))return;await api('rollback',{id:entry.id});await render()}));
+      c.append(row);
+    }
+    panel.append(c);
+  }
+}
+async function render(){
+  const request=++generation;
+  try{
+    await stats();
+    const view=tab, p=params();
+    const scope = view==='dictionary' && p.get('q')
+      ? api('dictionary?'+new URLSearchParams({game:p.get('game'),kind:p.get('kind'),saved:p.get('saved')}))
+      : null;
+    const [data,countData]=await Promise.all([api(view+'?'+p),scope]);
+    const history=view==='review'?await api('history'):[];
+    if(request!==generation)return;
+    const panel=$('panel');panel.replaceChildren();
+    if(view==='dictionary'){$('type-count').textContent=fmt((countData||data).total)+'개';dictionaryView(data,panel)}
+    if(view==='tasks')tasksView(data,panel);
+    if(view==='review')qualityView(data,history,panel);
+  }catch(e){if(request===generation)notice(e.message)}
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  tab=b.dataset.tab;
+  page=1;detailPage=1;focused=null;
+  document.querySelectorAll('[data-tab]').forEach(other=>other.setAttribute('aria-current',String(other===b)));
+  $('query').placeholder=tab==='dictionary'?'영문 또는 한국어 표기 검색':tab==='review'&&$('search-in').value==='translation'?'현재 적용본 또는 번역 후보 검색':'원문 또는 출현 ID 검색';
+  $('search-in').hidden=tab!=='review';
+  $('status').hidden=tab!=='review';$('reason').hidden=tab!=='review';$('reason').value='';$('kind').hidden=tab!=='dictionary';$('type-count').hidden=tab!=='dictionary';$('query').value='';notice('');render();
+});
+for(const id of ['game','status','kind','reason'])$(id).onchange=()=>{selectedFixes.clear();return changePage(1)};
+$('search-in').onchange=()=>{
+  const translated=$('search-in').value==='translation';
+  $('query').placeholder=translated?'현재 적용본 또는 번역 후보 검색':'원문 또는 출현 ID 검색';
+  if(translated&&$('status').value==='attention')$('status').value='';
+  changePage(1);
+};
+$('settingsKey').onclick=async()=>{try{if(await ensureApiKey(true))notice('API 키를 설정했습니다.')}catch(e){notice(e.message)}};
+let debounce;$('query').oninput=()=>{clearTimeout(debounce);selectedFixes.clear();debounce=setTimeout(()=>changePage(1),220)};
+render();setInterval(()=>stats().catch(()=>{}),10000);
+</script>
+</body>
+</html>

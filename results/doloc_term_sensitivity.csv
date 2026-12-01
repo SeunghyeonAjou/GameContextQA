@@ -1,0 +1,10 @@
+﻿model,subset,excluded,denominator,targets,before_hit,after_hit,before_pct,after_pct,delta_pp,macro_before_pct,macro_after_pct,macro_delta_pp,occurrence_boot_lo,occurrence_boot_hi,macro_boot_lo,macro_boot_hi,mismatch_to_hit,undetermined_to_hit,hit_to_mismatch,hit_to_undetermined,before_missing,after_missing,improved,unchanged,worsened
+openai,all,,425,121,208,281,48.941,66.118,17.176,50.473,53.546,3.072,5.512,27.101,-3.835,10.145,102,0,30,0,1,1,25,82,14
+openai,without_alchemy,npc_title_alchemy,386,120,193,244,50.0,63.212,13.212,50.573,53.201,2.628,3.03,22.574,-4.411,9.578,80,0,30,0,1,0,24,82,14
+openai,without_top,npc_title_alchemy,386,120,193,244,50.0,63.212,13.212,50.573,53.201,2.628,3.03,22.574,-4.411,9.578,80,0,30,0,1,0,24,82,14
+gemini,all,,425,121,267,301,62.824,70.824,8.0,55.048,54.219,-0.829,-1.227,21.241,-5.284,3.385,44,0,6,1,3,7,10,102,9
+gemini,without_alchemy,npc_title_alchemy,386,120,258,262,66.839,67.876,1.036,55.314,53.838,-1.477,-1.994,4.0,-5.779,2.675,14,0,6,1,3,7,9,102,9
+gemini,without_top,npc_title_alchemy,386,120,258,262,66.839,67.876,1.036,55.314,53.838,-1.477,-1.994,4.0,-5.779,2.675,14,0,6,1,3,7,9,102,9
+claude,all,,425,121,150,279,35.294,65.647,30.353,44.286,54.398,10.112,16.346,41.746,4.595,15.711,145,0,12,0,0,7,26,88,7
+claude,without_alchemy,npc_title_alchemy,386,120,144,243,37.306,62.953,25.648,44.527,54.082,9.555,14.114,36.04,4.14,15.302,114,0,12,0,0,6,25,88,7
+claude,without_top,npc_title_alchemy,386,120,144,243,37.306,62.953,25.648,44.527,54.082,9.555,14.114,36.04,4.14,15.302,114,0,12,0,0,6,25,88,7
