@@ -1,0 +1,11 @@
+﻿provider,stage,reference_n,reference_missing,char_f2,char_f2_nonempty,word_f1,term_n,term_targets,term_hits,term_missing,term_undetermined,term_mismatch,term_pct,term_target_macro
+claude,markers_only,23124,9,29.7116,29.7232,34.5261,41,36,23,0,0,18,56.098,54.167
+claude,prepared_before_quality,23124,7,29.9287,29.9378,34.7103,41,36,25,0,0,16,60.976,61.111
+claude,prepared,23124,7,30.0649,30.074,34.8377,41,36,26,0,0,15,63.415,63.889
+gemini,markers_only,23124,0,29.8125,29.8125,34.6352,41,36,30,0,0,11,73.171,70.833
+gemini,prepared_before_quality,23124,0,29.6257,29.6257,34.4551,41,36,32,0,0,9,78.049,77.778
+gemini,prepared,23124,0,29.8999,29.8999,34.6908,41,36,32,0,0,9,78.049,77.778
+google,markers_only,23124,375,31.3063,31.8224,35.8884,41,36,23,7,0,11,56.098,56.019
+openai,markers_only,23124,0,29.0937,29.0937,34.039,41,36,29,0,0,12,70.732,70.833
+openai,prepared_before_quality,23124,0,28.4159,28.4159,33.3928,41,36,27,0,0,14,65.854,63.889
+openai,prepared,23124,0,29.1352,29.1352,33.9876,41,36,30,0,0,11,73.171,72.222

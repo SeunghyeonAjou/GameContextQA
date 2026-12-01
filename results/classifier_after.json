@@ -1,0 +1,14 @@
+{
+  "priority_review_groups": 214,
+  "priority_review_occurrences": 372,
+  "deferred_review_groups": 6981,
+  "original_review_groups": 7195,
+  "repeated_groups": 214,
+  "groups_decided": 0,
+  "remaining_review_groups": 7195,
+  "occurrence_decisions": {
+    "REVIEW": 7708,
+    "EXCLUDE": 324,
+    "ELIGIBLE": 2581
+  }
+}

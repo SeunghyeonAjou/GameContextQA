@@ -221,3 +221,31 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# GameContextQA local artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
+api_keys*.json
+*.local.json
+*.sqlite*
+*.db
+*.db-*
+*.log
+*.receipts/
+runtime/
+private_data/
+game_text_reextract/
+work_*/
+data/
+input/
+output/
+*_scores.json
+*.jsonl
+*.bundle
+*.assets
+*.zip
